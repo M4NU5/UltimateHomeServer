@@ -1,7 +1,10 @@
 image:
   repository: ghcr.io/firecrawl/firecrawl
-  tag: latest
-  pullPolicy: Always
+  # ghcr publishes only `latest`, so pin its digest. Unpinned, a new image outgrew the
+  # pinned chart's probe paths and crash-looped api + worker (404 on /v0/health).
+  # When bumping, move apps/firecrawl.yaml targetRevision to a matching chart tag.
+  tag: latest@sha256:cb8c47bbeb759ebd16edd7f76425dadece8df79d104bd545e52c1b3382d2257d
+  pullPolicy: IfNotPresent
   dockerSecretEnabled: false
 
 api:
