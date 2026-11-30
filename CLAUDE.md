@@ -44,7 +44,7 @@ Container paths: `/config` (app config, hostPath), `/data` (media library, PVC),
 (downloads, hostPath). Tdarr is the exception — it uses `/media`, `/temp`, `/app/*`.
 
 Host paths: `/var/lib/k3s/config/<svc>` for config, `/var/lib/k3s/cache/<svc>` for large
-transient caches (keep these off the SMB PVC), `/mnt/seedbox` for the rclone mount.
+transient caches (keep these off the SMB PVC), `/mnt/seedbox` for downloads (the rclone seedbox sync was removed 2026-11-30).
 
 Never hardcode: use `.Values.common.namespace`, `.Values.storage.media.pvcClaimName`, and
 `.Values.services.traefik.domain`.

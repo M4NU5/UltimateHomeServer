@@ -9,7 +9,7 @@ spec:
   project: default
   sources:
     - repoURL: https://github.com/firecrawl/firecrawl
-      targetRevision: 2ecfb8d3ff343ed20c178d4f168bb114588c6177
+      targetRevision: v2.11.880  # chart probes must match the image: v2.11.x dropped /v0 routes
       path: examples/kubernetes/firecrawl-helm
       helm:
         releaseName: firecrawl
