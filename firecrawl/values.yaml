@@ -1,9 +1,8 @@
 image:
   repository: ghcr.io/firecrawl/firecrawl
-  # ghcr publishes only `latest`, so pin its digest. Unpinned, a new image outgrew the
-  # pinned chart's probe paths and crash-looped api + worker (404 on /v0/health).
-  # When bumping, move apps/firecrawl.yaml targetRevision to a matching chart tag.
-  tag: latest@sha256:cb8c47bbeb759ebd16edd7f76425dadece8df79d104bd545e52c1b3382d2257d
+  # Keep in lockstep with the chart tag in apps/firecrawl.yaml. Unpinned `latest` outgrew
+  # the pinned chart's probe paths and crash-looped api + worker (404 on /v0/health).
+  tag: 2.11.880@sha256:cb8c47bbeb759ebd16edd7f76425dadece8df79d104bd545e52c1b3382d2257d
   pullPolicy: IfNotPresent
   dockerSecretEnabled: false
 
@@ -48,7 +47,8 @@ config:
   NUQ_WORKER_COUNT: "1"
   FIRECRAWL_APP_SCHEME: "https"
   FIRECRAWL_APP_HOST: "firecrawl.bongofett.com"
-  FIRECRAWL_APP_PORT: ""
+  # The worker's liveness check dials scheme://host:port; empty renders 3002, which Traefik doesn't serve.
+  FIRECRAWL_APP_PORT: "443"
   # Search via the in-cluster SearXNG (firecrawl/extra/searxng.yaml) instead of scraping DuckDuckGo.
   SEARXNG_ENDPOINT: "http://searxng.firecrawl.svc.cluster.local:8080"
   SEARXNG_CATEGORIES: "general"
