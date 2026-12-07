@@ -24,6 +24,8 @@ data:
   # Mounted as the whole /etc/searxng directory (no subPath), so edits reach the pod without a rebuild.
   # Engines tested from the home IP on 2026-11-22: bing, brave and google cse answer; google,
   # qwant and wikidata are denied and duckduckgo CAPTCHAs, so those are off.
+  # 2026-12-07: bing now matches only the first query word ("sealed secrets kubeseal" returns
+  # dictionary pages) and outranks the rest, so it is off. yahoo returns relevant results.
   settings.yml: |
     use_default_settings:
       engines:
@@ -50,6 +52,8 @@ data:
       - name: duckduckgo
         disabled: true
       - name: bing
+        disabled: true
+      - name: yahoo
         disabled: false
       - name: brave
         disabled: false
@@ -80,7 +84,7 @@ spec:
         app: searxng
       annotations:
         # SearXNG reads its config only at start. Bump this when searxng-settings changes.
-        searxng/config-rev: "2"
+        searxng/config-rev: "3"
     spec:
       containers:
         - name: searxng
