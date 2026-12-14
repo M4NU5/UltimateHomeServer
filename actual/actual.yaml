@@ -34,6 +34,9 @@ spec:
       labels:
         app: actual
     spec:
+      # The Service is named actual, so service links would inject ACTUAL_PORT=tcp://...,
+      # which Actual reads as its listen port and crashes on.
+      enableServiceLinks: false
       containers:
         - name: actual
           # Keep in step with the @actual-app/api override of the Executor actual-mcp install
