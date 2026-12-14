@@ -37,7 +37,8 @@ spec:
                     sqlite3 "$db" ".backup '$dbs${db#/data}'"
                   done
                   cp -a /data "$snap"
-                  find "$snap" \( -name '*-wal' -o -name '*-shm' -o -name '*-journal' \) -delete
+                  # Only .backup snapshots go in the archive: a live copy of a database created mid-job can be torn.
+                  find "$snap" \( -name '*.sqlite' -o -name '*-wal' -o -name '*-shm' -o -name '*-journal' \) -delete
                   if [ -d "$dbs" ]; then cp -a "$dbs/." "$snap/"; fi
                   out="/backup/actual-$(date +%Y%m%d-%H%M%S).tar.gz"
                   tar -czf "$out.tmp" -C "$snap" .
