@@ -1,0 +1,60 @@
+# Nightly copy of /data to the media disk (a separate disk from the VM's local-path storage).
+# SQLite files are copied with `.backup` before the blobs, so a sync during the job can't tear them. Keeps 14 days.
+# Restore: set replicas: 0 in actual.yaml through Git (self-heal undoes a manual scale), wait for
+# the pod to go, empty the PVC, untar the archive into it, then set replicas back to 1.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: actual-backup
+  namespace: actual
+spec:
+  schedule: "30 3 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: keinos/sqlite3:3.50.4   # sqlite3 baked in, so no package fetch at backup time
+              securityContext:
+                runAsUser: 0                  # /data and the backup dir are root-owned
+              command:
+                - sh
+                - -euc
+                - |
+                  set -o pipefail
+                  umask 077
+                  # Databases first, then the blobs: every budget the databases list is already on disk.
+                  dbs=/tmp/dbs snap=/tmp/snap
+                  find /data -name '*.sqlite' | while read -r db; do
+                    mkdir -p "$dbs$(dirname "${db#/data}")"
+                    sqlite3 "$db" ".backup '$dbs${db#/data}'"
+                  done
+                  cp -a /data "$snap"
+                  # Only .backup snapshots go in the archive: a live copy of a database created mid-job can be torn.
+                  find "$snap" \( -name '*.sqlite' -o -name '*-wal' -o -name '*-shm' -o -name '*-journal' \) -delete
+                  if [ -d "$dbs" ]; then cp -a "$dbs/." "$snap/"; fi
+                  out="/backup/actual-$(date +%Y%m%d-%H%M%S).tar.gz"
+                  tar -czf "$out.tmp" -C "$snap" .
+                  mv "$out.tmp" "$out"
+                  find /backup -name 'actual-*.tar.gz' -mtime +13 -delete
+                  ls -lh /backup
+              volumeMounts:
+                - name: data
+                  mountPath: /data   # read-write: sqlite3 needs the -shm file of WAL databases
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: actual-data
+            - name: backup
+              hostPath:
+                path: /mnt/media/backups/actual
+                type: DirectoryOrCreate
