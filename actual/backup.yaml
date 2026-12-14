@@ -1,0 +1,45 @@
+# Nightly copy of /data to the media disk (a separate disk from the VM's local-path storage).
+# Keeps 14 days. Restore: scale the deployment to 0, untar into the PVC, scale back to 1.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: actual-backup
+  namespace: actual
+spec:
+  schedule: "30 3 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: busybox:1.37
+              command:
+                - sh
+                - -euc
+                - |
+                  out="/backup/actual-$(date +%Y%m%d-%H%M%S).tar.gz"
+                  tar -czf "$out.tmp" -C /data .
+                  mv "$out.tmp" "$out"
+                  find /backup -name 'actual-*.tar.gz' -mtime +14 -delete
+                  ls -lh /backup
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: actual-data
+            - name: backup
+              hostPath:
+                path: /mnt/media/backups/actual
+                type: DirectoryOrCreate
