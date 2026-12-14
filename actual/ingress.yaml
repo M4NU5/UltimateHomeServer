@@ -1,5 +1,6 @@
 # Home LAN, plus Tailscale clients (they reach 192.168.1.5 over the tailnet subnet route, so
 # Traefik sees their 100.x IP). Actual needs HTTPS in the browser (SharedArrayBuffer).
+# bongofett-cert is auto-mirrored into every namespace by Reflector (cert-manager/wildcard-cert.yaml).
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -30,12 +31,3 @@ spec:
         - name: actual-allow-lan
   tls:
     secretName: bongofett-cert
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: bongofett-cert
-  namespace: actual
-  annotations:
-    reflector.v1.k8s.emberstack.com/reflects: "home-server/bongofett-cert"
-type: kubernetes.io/tls

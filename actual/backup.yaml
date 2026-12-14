@@ -1,5 +1,7 @@
 # Nightly copy of /data to the media disk (a separate disk from the VM's local-path storage).
-# Keeps 14 days. Restore: scale the deployment to 0, untar into the PVC, scale back to 1.
+# SQLite files are copied with `.backup`, so a sync during the job can't tear them. Keeps 14 days.
+# Restore: set replicas: 0 in actual.yaml through Git (self-heal undoes a manual scale), wait for
+# the pod to go, empty the PVC, untar the archive into it, then set replicas back to 1.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -19,20 +21,27 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: backup
-              image: busybox:1.37
+              image: alpine:3.22
               command:
                 - sh
                 - -euc
                 - |
+                  umask 077
+                  apk add --no-cache -q sqlite
+                  snap=/tmp/snap
+                  cp -a /data "$snap"
+                  find "$snap" \( -name '*-wal' -o -name '*-shm' -o -name '*-journal' \) -delete
+                  find /data -name '*.sqlite' | while read -r db; do
+                    sqlite3 "$db" ".backup '$snap${db#/data}'"
+                  done
                   out="/backup/actual-$(date +%Y%m%d-%H%M%S).tar.gz"
-                  tar -czf "$out.tmp" -C /data .
+                  tar -czf "$out.tmp" -C "$snap" .
                   mv "$out.tmp" "$out"
-                  find /backup -name 'actual-*.tar.gz' -mtime +14 -delete
+                  find /backup -name 'actual-*.tar.gz' -mtime +13 -delete
                   ls -lh /backup
               volumeMounts:
                 - name: data
-                  mountPath: /data
-                  readOnly: true
+                  mountPath: /data   # read-write: sqlite3 needs the -shm file of WAL databases
                 - name: backup
                   mountPath: /backup
           volumes:
