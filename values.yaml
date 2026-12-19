@@ -85,6 +85,9 @@ services:
                 - Router:
                     - abbr: RT
                       href: http://192.168.1.1
+                - VibeProxy:
+                    - abbr: VP
+                      href: https://fleet-pi.tail571ec8.ts.net:8445/management.html
         services:
             - Media:
                 - Jellyfin:
