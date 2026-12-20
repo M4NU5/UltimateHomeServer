@@ -58,9 +58,16 @@ The Web UI is available at [qbittorrent.bongofett.com](https://qbittorrent.bongo
 - 🌐 [`traefik`](https://doc.traefik.io/): A kubernetes native high-performance web server and reverse proxy.
 - ☁️ [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation/): Expose services running on your home network to the internet.
 
-Connect to Tailscale to use [Homepage](https://homepage.bongofett.com), [Jellyfin](https://jellyfin.bongofett.com), and [ArgoCD](https://argocd.bongofett.com) away from home. All three names resolve to `192.168.1.5`; `k3s-master` already advertises the approved `192.168.1.5/32` subnet route, which carries HTTPS traffic to the existing Traefik ingress. The same links work on the home LAN. No exit node or public port forwarding is required.
+Connect to Tailscale to use [Homepage](https://homepage.bongofett.com), [Jellyfin](https://jellyfin.bongofett.com), and [ArgoCD](https://argocd.bongofett.com) away from home. The same links work on the home LAN. No exit node or public port forwarding is required.
 
-[Windows, macOS, and mobile clients accept subnet routes automatically](https://tailscale.com/docs/features/subnet-routers#use-your-subnet-routes-from-other-devices). On a Linux client, enable them with `sudo tailscale set --accept-routes=true`. Tailscale access rules must permit the client to reach `192.168.1.5:443`. Keep the host route narrow: it covers the cluster's HTTPS services and Homepage links to them, but does not provide remote access to the router (`192.168.1.1`).
+Public DNS points `*.bongofett.com` at `192.168.1.5`, which is fine at home but breaks on any foreign network that also uses `192.168.1.x`: if that network hands your laptop `.5`, the laptop talks to itself. So Tailscale clients use split DNS instead. The `tailnet-dns` service (CoreDNS, bound only to `k3s-master`'s Tailscale IP) answers every `*.bongofett.com` A query with `100.70.36.18`, which is unique on any network. Devices without Tailscale keep using public DNS and `192.168.1.5`. Hosts behind Traefik IP allowlists (`publicDnsHosts` in `values.yaml`: Actual, SearXNG, Firecrawl) are forwarded to public DNS instead, because traffic to the Tailscale IP passes through ServiceLB, which hides the client IP from the allowlist.
+
+One-time Tailscale admin setup:
+
+1. [Access controls](https://login.tailscale.com/admin/acls): let your devices reach `k3s-master` (`100.70.36.18`) on TCP 80 and 443 and on TCP/UDP 53.
+2. [DNS](https://login.tailscale.com/admin/dns): add nameserver `100.70.36.18`, tick **Restrict to domain**, domain `bongofett.com`.
+
+Clients must have **Use Tailscale DNS** on (the default). `k3s-master` also still advertises the `192.168.1.5/32` subnet route as a fallback for clients that don't use Tailscale DNS; on Linux, accept it with `sudo tailscale set --accept-routes=true`.
 
 In Jellyfin's **Dashboard → Networking → Local networks**, use `192.168.1.0/24,10.42.0.0/24,100.64.0.0/10`. The Tailscale range is needed because Traefik forwards the client's Tailscale IP. Keep **Allow remote connections to this server** disabled and retain the existing known proxy range (`10.42.0.0/24`). These settings persist in `/var/lib/k3s/config/jellyfin/network.xml`, outside the Helm release. Save and restart Jellyfin after changing them. Before editing this file directly, stop the Jellyfin process and back up the file; restore that backup while the process is stopped to roll back.
 
