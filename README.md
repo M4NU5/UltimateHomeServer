@@ -60,7 +60,7 @@ The Web UI is available at [qbittorrent.bongofett.com](https://qbittorrent.bongo
 
 Connect to Tailscale to use [Homepage](https://homepage.bongofett.com), [Jellyfin](https://jellyfin.bongofett.com), and [ArgoCD](https://argocd.bongofett.com) away from home. The same links work on the home LAN. No exit node or public port forwarding is required.
 
-Public DNS points `*.bongofett.com` at `192.168.1.5`, which is fine at home but breaks on any foreign network that also uses `192.168.1.x`: if that network hands your laptop `.5`, the laptop talks to itself. So Tailscale clients use split DNS instead. The `tailnet-dns` service (CoreDNS, bound only to `k3s-master`'s Tailscale IP) answers every `*.bongofett.com` A query with `100.70.36.18`, which is unique on any network. Devices without Tailscale keep using public DNS and `192.168.1.5`.
+Public DNS points `*.bongofett.com` at `192.168.1.5`, which is fine at home but breaks on any foreign network that also uses `192.168.1.x`: if that network hands your laptop `.5`, the laptop talks to itself. So Tailscale clients use split DNS instead. The `tailnet-dns` service (CoreDNS, bound only to `k3s-master`'s Tailscale IP) answers every `*.bongofett.com` A query with `100.70.36.18`, which is unique on any network. Devices without Tailscale keep using public DNS and `192.168.1.5`. Hosts behind Traefik IP allowlists (`publicDnsHosts` in `values.yaml`: Actual, SearXNG, Firecrawl) are forwarded to public DNS instead, because traffic to the Tailscale IP passes through ServiceLB, which hides the client IP from the allowlist.
 
 One-time Tailscale admin setup:
 

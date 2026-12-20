@@ -1,5 +1,7 @@
-{{- if .Values.services.tailnetdns.enabled }}
-{{- $ip := .Values.services.tailnetdns.tailscaleIP }}
+{{- $cfg := .Values.services.tailnetdns | default dict }}
+{{- if $cfg.enabled }}
+{{- $ip := $cfg.tailscaleIP }}
+{{- $domain := .Values.services.traefik.domain }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -11,8 +13,19 @@ data:
   # Tailscale split DNS sends *.<domain> queries here. A records point at this node's
   # Tailscale IP, so remote clients never depend on 192.168.1.5, which clashes with any
   # foreign LAN that uses the same range. Other record types get an empty answer.
+  #
+  # publicDnsHosts are forwarded to public DNS (-> 192.168.1.5 over the subnet route)
+  # because their Traefik IP allowlists need the client's real IP, and traffic to the
+  # Tailscale IP goes through ServiceLB, which masquerades the source.
   Corefile: |
-    {{ .Values.services.traefik.domain }}:53 {
+    {{- with $cfg.publicDnsHosts }}
+    {{ range . }}{{ . }}.{{ $domain }}:53 {{ end }}{
+        bind {{ $ip }}
+        errors
+        forward . 1.1.1.1 1.0.0.1
+    }
+    {{- end }}
+    {{ $domain }}:53 {
         bind {{ $ip }}
         errors
         template IN A {
