@@ -1,0 +1,61 @@
+{{- if .Values.services.tailnetdns.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tailnet-dns
+  namespace: {{ .Values.common.namespace }}
+  labels:
+    app.kubernetes.io/name: tailnet-dns
+spec:
+  revisionHistoryLimit: 3
+  replicas: {{ .Values.services.tailnetdns.replicaCount }}
+  # Recreate: two pods cannot both bind port 53 on the host.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tailnet-dns
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tailnet-dns
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/tailnet-dns/configmap.yaml") . | sha256sum }}
+    spec:
+      # hostNetwork so CoreDNS can bind the node's tailscale0 address directly. It binds
+      # only that IP, so it never touches systemd-resolved on 127.0.0.53 or the LAN.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: coredns
+          image: "{{ .Values.services.tailnetdns.image.repository }}:{{ .Values.services.tailnetdns.image.tag }}"
+          imagePullPolicy: {{ .Values.services.tailnetdns.image.pullPolicy }}
+          args: ["-conf", "/etc/coredns/Corefile"]
+          ports:
+            - name: dns
+              containerPort: 53
+              protocol: UDP
+            - name: dns-tcp
+              containerPort: 53
+              protocol: TCP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              add: ["NET_BIND_SERVICE"]
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/coredns
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: tailnet-dns
+{{- end }}

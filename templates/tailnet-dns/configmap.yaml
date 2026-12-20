@@ -1,0 +1,25 @@
+{{- if .Values.services.tailnetdns.enabled }}
+{{- $ip := .Values.services.tailnetdns.tailscaleIP }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tailnet-dns
+  namespace: {{ .Values.common.namespace }}
+  labels:
+    app.kubernetes.io/name: tailnet-dns
+data:
+  # Tailscale split DNS sends *.<domain> queries here. A records point at this node's
+  # Tailscale IP, so remote clients never depend on 192.168.1.5, which clashes with any
+  # foreign LAN that uses the same range. Other record types get an empty answer.
+  Corefile: |
+    {{ .Values.services.traefik.domain }}:53 {
+        bind {{ $ip }}
+        errors
+        template IN A {
+            answer "{{ "{{ .Name }}" }} 60 IN A {{ $ip }}"
+        }
+        template ANY ANY {
+            rcode NOERROR
+        }
+    }
+{{- end }}

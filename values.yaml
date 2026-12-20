@@ -265,6 +265,17 @@ services:
                     style: row
                     columns: 5
 
+    tailnetdns:
+        # Split-DNS resolver for Tailscale clients. Answers *.<domain> with this node's
+        # Tailscale IP instead of 192.168.1.5, so remote access works on networks that
+        # also use 192.168.1.x. Pair with a Tailscale split-DNS nameserver (see README).
+        enabled: true
+        replicaCount: 1
+        tailscaleIP: 100.70.36.18    # k3s-master on the tailnet
+        image:
+            repository: coredns/coredns
+            tag: 1.14.1
+            pullPolicy: IfNotPresent
     jellyfin:
         enabled: true
         replicaCount: 1
