@@ -10,7 +10,11 @@ data:
   kubernetes.yaml: |
     mode: cluster
   settings.yaml: |
-    {{ .Values.services.homepage.settings | toYaml | nindent 4 }}
+    {{- .Values.services.homepage.settings | toYaml | nindent 4 }}
+    layout:
+    {{- range .Values.services.homepage.layout }}
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
   bookmarks.yaml: |
     {{ .Values.services.homepage.bookmarks | toYaml | nindent 4 }}
   services.yaml: |

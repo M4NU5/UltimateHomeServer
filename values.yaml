@@ -81,14 +81,22 @@ services:
                     - abbr: YT
                       href: https://youtube.com
                       icon: mdi-youtube
+        services:
+            # A services group, not bookmarks: this homepage build always draws
+            # bookmarks below every services group, so this is the only way to the top.
             - Quick Links:
                 - Router:
-                    - abbr: RT
-                      href: http://192.168.1.1
+                    icon: mdi-router-wireless
+                    href: http://192.168.1.1
+                    description: 192.168.1.1
                 - VibeProxy:
-                    - abbr: VP
-                      href: https://fleet-pi.tail571ec8.ts.net:8445/management.html
-        services:
+                    icon: mdi-swap-horizontal
+                    href: https://fleet-pi.tail571ec8.ts.net:8445/management.html
+                    description: fleet-pi
+                - Executor:
+                    icon: mdi-console
+                    href: https://fleet-pi.tail571ec8.ts.net:8443/
+                    description: fleet-pi
             - Media:
                 - Jellyfin:
                     icon: jellyfin
@@ -248,22 +256,28 @@ services:
             headerStyle: boxed
             statusStyle: dot
             hideVersion: true
-            layout:
-                Media:
-                    style: row
-                    columns: 2
-                Automation:
-                    style: row
-                    columns: 4
-                Infrastructure:
-                    style: row
-                    columns: 3
-                Seedbox:
-                    style: row
-                    columns: 2
-                Tracker Links:
-                    style: row
-                    columns: 5
+        # Merged into settings.yaml as `layout`. A list because homepage orders groups
+        # by layout key order, and toYaml would sort a map's keys alphabetically.
+        # configmap.yaml turns this back into an ordered map. Top of the page first.
+        layout:
+            - Quick Links:
+                style: row
+                columns: 3
+            - Media:
+                style: row
+                columns: 2
+            - Automation:
+                style: row
+                columns: 4
+            - Infrastructure:
+                style: row
+                columns: 3
+            - Seedbox:
+                style: row
+                columns: 2
+            - Tracker Links:
+                style: row
+                columns: 5
 
     tailnetdns:
         # Split-DNS resolver for Tailscale clients. Answers *.<domain> with this node's
