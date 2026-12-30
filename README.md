@@ -54,6 +54,13 @@ The in-cluster qBittorrent handles all torrents for Radarr, Sonarr and Prowlarr.
 
 The Web UI is available at [qbittorrent.bongofett.com](https://qbittorrent.bongofett.com). Get the temporary `admin` password from `ssh k3s@192.168.1.5 'kubectl -n home-server logs deploy/qbittorrent -c qbittorrent'` and set a permanent password in the Web UI promptly. If the HTTPS route is unavailable, forward the service through the cluster VM with `ssh -L 8080:127.0.0.1:8080 k3s@192.168.1.5 'kubectl -n home-server port-forward --address 127.0.0.1 svc/qbittorrent 8080:8080'`, then open `http://localhost:8080`. The initial download and ratio settings are written only when the config file is absent; subsequent Web UI changes persist.
 
+#### Optional: seedbox
+Seedbox support is built in but off. It mounts the seedbox's download folder over SFTP with rclone and shares it with Radarr and Sonarr at `/seedbox`. To turn it on:
+
+1. Add a SealedSecret named `seedbox-ftp-creds` to `sealed-secrets/` with the keys `host`, `port`, `username` and `password`. The password must be the output of `rclone obscure`, not plain text.
+2. In `values.yaml`, set `storage.seedbox.enabled: true`, then set `remotePath` and replace the `example.com` links under `storage.seedbox.homepage`.
+3. In Radarr and Sonarr, add the seedbox's qBittorrent as a download client and map its remote download path to `/seedbox/`. Then choose which client each indexer uses.
+
 ### Network
 - 🌐 [`traefik`](https://doc.traefik.io/): A kubernetes native high-performance web server and reverse proxy.
 - ☁️ [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/install-and-setup/installation/): Expose services running on your home network to the internet.

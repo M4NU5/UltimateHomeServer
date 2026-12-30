@@ -40,8 +40,8 @@ IngressRoute references it, so don't "fix" it.
 Env: `PUID=1000`, `PGID=1000`, `TZ` from `.Values.common.tz`. Add `UMASK_SET=002` when the
 container writes to shared volumes.
 
-Container paths: `/config` (app config, hostPath), `/data` (media library and downloads, PVC).
-Tdarr is the exception — it uses `/media`, `/temp`, `/app/*`.
+Container paths: `/config` (app config, hostPath), `/data` (media library and downloads, PVC),
+`/seedbox` (only when `storage.seedbox.enabled`; off by default). Tdarr is the exception — it uses `/media`, `/temp`, `/app/*`.
 
 Host paths: `/var/lib/k3s/config/<svc>` for config, `/var/lib/k3s/cache/<svc>` for large
 transient caches (keep these off the media PVC). Torrents download to `/data/downloads/qbittorrent`.
@@ -51,8 +51,8 @@ Never hardcode: use `.Values.common.namespace`, `.Values.storage.media.pvcClaimN
 
 ## Safety rules (these have caused outages)
 
-1. **Never point anything that re-encodes files at `/data/downloads`.** Seeding torrents must keep
-   their original bytes or you get HnR strikes. Tdarr mounts all of the media share, so keep its
+1. **Never point anything that re-encodes files at `/data/downloads` or `/seedbox`.** Seeding
+   torrents must keep their original bytes or you get HnR strikes. Tdarr mounts all of the media share, so keep its
    libraries on `/media/data/library`.
 2. **Never set `replicas > 1`.** Most services hold SQLite state; two replicas corrupt the DB.
    The `strategy: Recreate` everywhere is deliberate.

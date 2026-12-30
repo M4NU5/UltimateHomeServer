@@ -15,10 +15,16 @@ data:
     {{- range .Values.services.homepage.layout }}
       {{- toYaml . | nindent 6 }}
     {{- end }}
+    {{- if .Values.storage.seedbox.enabled }}
+      {{- toYaml .Values.storage.seedbox.homepage.layout | nindent 6 }}
+    {{- end }}
   bookmarks.yaml: |
     {{ .Values.services.homepage.bookmarks | toYaml | nindent 4 }}
   services.yaml: |
     {{ .Values.services.homepage.services | toYaml | nindent 4 }}
+    {{- if .Values.storage.seedbox.enabled }}
+    {{- .Values.storage.seedbox.homepage.services | toYaml | nindent 4 }}
+    {{- end }}
   widgets.yaml: |
     {{ .Values.services.homepage.widgets | toYaml | nindent 4 }}
 {{- end }}
