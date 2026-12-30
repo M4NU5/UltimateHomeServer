@@ -27,8 +27,6 @@ storage:
         # The share root is the nasty/ subfolder, as the Pi exported it.
         hostPath: /mnt/media/nasty
         node: k3s-master
-    seedbox:
-        hostPath: /mnt/seedbox    # simple host path, no PVC
 
 services:
     traefik:
@@ -55,7 +53,6 @@ services:
         #   HOMEPAGE_VAR_JELLYFIN_API_KEY   HOMEPAGE_VAR_PROWLARR_API_KEY
         #   HOMEPAGE_VAR_SONARR_API_KEY     HOMEPAGE_VAR_BAZARR_API_KEY
         #   HOMEPAGE_VAR_RADARR_API_KEY
-        #   HOMEPAGE_VAR_QBIT_USERNAME/_PASSWORD (seedbox qBittorrent web UI)
         # Until it exists the tiles still render with a live up/down dot (ping) and
         # Kubernetes CPU/mem; only the stat widgets stay empty.
         # `namespace` + `app` on a service pull per-pod CPU/memory via the cluster
@@ -183,31 +180,13 @@ services:
                     # in the namespace, which is what we want for a multi-pod stack.
                     namespace: firecrawl
                     podSelector: ""
-            - Seedbox:
-                # Off-cluster (Giga-Rapid). No `namespace`/`app` — there are no pods to
-                # read stats from — and `siteMonitor` instead of `ping`, because the
-                # provider drops ICMP but answers HTTPS.
                 - qBittorrent:
                     icon: qbittorrent
-                    href: https://qbittorrent-jacksparrow69.daredevil.mygiga.cloud/
-                    description: Seedbox torrent client
-                    siteMonitor: https://qbittorrent-jacksparrow69.daredevil.mygiga.cloud/
-                    widget:
-                        type: qbittorrent
-                        url: https://qbittorrent-jacksparrow69.daredevil.mygiga.cloud
-                        username: "{{HOMEPAGE_VAR_QBIT_USERNAME}}"
-                        password: "{{HOMEPAGE_VAR_QBIT_PASSWORD}}"
-                - Local qBittorrent:
-                    icon: qbittorrent
                     href: https://qbittorrent.bongofett.com
-                    description: Local manual downloads; no seeding obligation
+                    description: Torrent client
                     siteMonitor: http://qbittorrent.home-server.svc.cluster.local:8080
                     namespace: home-server
                     app: qbittorrent
-                - Giga-Rapid:
-                    icon: mdi-server-network
-                    href: https://dash.giga-rapid.com/services/id/9891
-                    description: Seedbox control panel
             - Tracker Links:
                 - Open Tracker Signups:
                     icon: mdi-reddit
@@ -272,9 +251,6 @@ services:
             - Infrastructure:
                 style: row
                 columns: 3
-            - Seedbox:
-                style: row
-                columns: 2
             - Tracker Links:
                 style: row
                 columns: 5
@@ -328,7 +304,6 @@ services:
             http: 7878
         config: /var/lib/k3s/config/radarr
         data: /data
-        seedbox: /seedbox
 
     sonarr:
         enabled: true
@@ -341,7 +316,6 @@ services:
             http: 8989
         config: /var/lib/k3s/config/sonarr
         data: /data
-        seedbox: /seedbox
 
     bazarr:
         enabled: true
