@@ -50,9 +50,16 @@ Here are some useful resources to get you started:
 - ⏬ [`qbittorrent`](https://www.qbittorrent.org/): A lightweight and feature-rich torrent client.
 - 📰 [`sabnzbd`](https://sabnzbd.org/): The automated Usenet download tool.
 
-The in-cluster qBittorrent is for manually selected torrents with no seeding obligation. It uses its own config at `/var/lib/k3s/config/qbittorrent-local` and saves to `/data/downloads/qbittorrent` on the media PVC; it does not use `/mnt/seedbox`. New installs stop torrents when they reach a share ratio of zero. Peers can still receive uploaded pieces while a download is in progress, so do not use it for torrents with seeding requirements.
+The in-cluster qBittorrent handles all torrents for Radarr, Sonarr and Prowlarr. It uses its own config at `/var/lib/k3s/config/qbittorrent-local` and saves to `/data/downloads/qbittorrent` on the media PVC. Its default is to stop torrents at a share ratio of zero, so every tracker with seeding rules needs a seed time and a seed ratio set on its indexer in Prowlarr, which syncs them to Radarr and Sonarr. Set both: with only a seed time, the zero ratio still applies and stops the torrent immediately. Torrents you add by hand in the Web UI get the zero-ratio default unless you change their share limit.
 
 The Web UI is available at [qbittorrent.bongofett.com](https://qbittorrent.bongofett.com). Get the temporary `admin` password from `ssh k3s@192.168.1.5 'kubectl -n home-server logs deploy/qbittorrent -c qbittorrent'` and set a permanent password in the Web UI promptly. If the HTTPS route is unavailable, forward the service through the cluster VM with `ssh -L 8080:127.0.0.1:8080 k3s@192.168.1.5 'kubectl -n home-server port-forward --address 127.0.0.1 svc/qbittorrent 8080:8080'`, then open `http://localhost:8080`. The initial download and ratio settings are written only when the config file is absent; subsequent Web UI changes persist.
+
+#### Optional: seedbox
+Seedbox support is built in but off. It mounts the seedbox's download folder over SFTP with rclone and shares it with Radarr and Sonarr at `/seedbox`. To turn it on:
+
+1. Add a SealedSecret named `seedbox-ftp-creds` to `sealed-secrets/` with the keys `host`, `port`, `username` and `password`. The password must be the output of `rclone obscure`, not plain text.
+2. In `values.yaml`, set `storage.seedbox.enabled: true`, then set `remotePath` and replace the `example.com` links under `storage.seedbox.homepage`.
+3. In Radarr and Sonarr, add the seedbox's qBittorrent as a download client and map its remote download path to `/seedbox/`. Then choose which client each indexer uses.
 
 ### Network
 - 🌐 [`traefik`](https://doc.traefik.io/): A kubernetes native high-performance web server and reverse proxy.
