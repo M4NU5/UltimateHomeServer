@@ -1,4 +1,4 @@
-# Garmin MCP server: https://garmin-mcp.bongofett.com/mcp (see ingress.yaml for who can reach it).
+# Garmin MCP server: https://garmin.bongofett.com/mcp (see ingress.yaml for who can reach it).
 # Image: homelab branch of https://github.com/M4NU5/garmin_mcp, pinned by digest.
 # The bearer token comes from sealed-secret.yaml. The Garmin login is done by hand and only its
 # OAuth token is stored, on the PVC:

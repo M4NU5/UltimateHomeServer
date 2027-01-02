@@ -33,7 +33,7 @@ spec:
     - websecure
   routes:
     - kind: Rule
-      match: Host(`garmin-mcp.bongofett.com`) && PathPrefix(`/mcp`)
+      match: Host(`garmin.bongofett.com`) && PathPrefix(`/mcp`)
       services:
         - kind: Service
           name: garmin-mcp
