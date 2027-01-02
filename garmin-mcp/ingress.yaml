@@ -1,0 +1,45 @@
+# Home LAN, plus Tailscale clients (Traefik sees their 100.x IP, as in actual/ingress.yaml).
+# Only /mcp is routed; the probe endpoints stay inside the cluster.
+# bongofett-cert is auto-mirrored into every namespace by Reflector (cert-manager/wildcard-cert.yaml).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: garmin-mcp-allow
+  namespace: garmin-mcp
+spec:
+  ipAllowList:
+    sourceRange:
+      - 192.168.1.0/24
+      - 100.64.0.0/10
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: garmin-mcp-ratelimit
+  namespace: garmin-mcp
+spec:
+  rateLimit:            # per client IP
+    average: 120
+    period: 1m
+    burst: 60
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: garmin-mcp
+  namespace: garmin-mcp
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`garmin-mcp.bongofett.com`) && PathPrefix(`/mcp`)
+      services:
+        - kind: Service
+          name: garmin-mcp
+          port: 8000
+      middlewares:
+        - name: garmin-mcp-allow
+        - name: garmin-mcp-ratelimit
+  tls:
+    secretName: bongofett-cert
