@@ -1,0 +1,128 @@
+# Garmin MCP server: https://garmin-mcp.bongofett.com/mcp (see ingress.yaml for who can reach it).
+# Image: homelab branch of https://github.com/M4NU5/garmin_mcp, pinned by digest.
+# The bearer token comes from sealed-secret.yaml. The Garmin login is done by hand and only its
+# OAuth token is stored, on the PVC:
+#   kubectl exec -it -n garmin-mcp deploy/garmin-mcp -- garmin-mcp-auth
+#   kubectl rollout restart -n garmin-mcp deploy/garmin-mcp
+# Until that login works the pod is not Ready (/readyz returns 503) and Traefik answers 503.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: garmin-mcp-data
+  namespace: garmin-mcp
+  annotations:
+    # Holds the Garmin login. Never let a sync delete it.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: garmin-mcp
+  namespace: garmin-mcp
+  labels:
+    app: garmin-mcp
+spec:
+  replicas: 1          # one writer for the Garmin token
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: garmin-mcp
+  template:
+    metadata:
+      labels:
+        app: garmin-mcp
+    spec:
+      automountServiceAccountToken: false
+      # Otherwise Kubernetes injects GARMIN_MCP_PORT=tcp://..., which clashes with the app's setting.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: garmin-mcp
+          image: ghcr.io/m4nu5/garmin_mcp@sha256:b917dba62254e1212f4adb84b780800ce167171ebcd28d64f217dcb0e667951b
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: GARMIN_MCP_TRANSPORT
+              value: streamable-http
+            - name: GARMIN_MCP_HOST
+              value: 0.0.0.0
+            - name: GARMIN_MCP_PORT
+              value: "8000"
+            - name: GARMIN_MCP_STATELESS_HTTP
+              value: "true"
+            - name: GARMINTOKENS
+              value: /data/garmin
+            - name: GARMIN_MCP_HTTP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: garmin-mcp
+                  key: GARMIN_MCP_HTTP_TOKEN
+            # Only these 24 tools are registered. Nothing that deletes.
+            - name: GARMIN_ENABLED_TOOLS
+              value: >-
+                get_user_profile,get_unit_system,get_heart_rate_zones,get_activities,get_activities_by_date,get_activity,get_activity_exercise_sets,get_sleep_summary,get_hrv_data,get_body_battery,get_training_readiness,get_training_status,get_workouts,get_workout_by_id,get_scheduled_workouts,validate_workout_structure,create_strength_workout,create_run_workout,create_run_interval_workout,upload_workout,update_workout,copy_workout,schedule_workout,reschedule_workout
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: garmin-mcp-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: garmin-mcp
+  namespace: garmin-mcp
+spec:
+  selector:
+    app: garmin-mcp
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
